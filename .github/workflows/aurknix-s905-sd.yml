@@ -1,0 +1,70 @@
+name: Aurknix S905 SD candidate
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aurknix-s905-sd
+  cancel-in-progress: false
+
+jobs:
+  image:
+    if: github.ref == 'refs/heads/next'
+    runs-on: [self-hosted, linux, x64, hy4002]
+    timeout-minutes: 720
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check build environment
+        run: |
+          test -f projects/ROCKNIX/devices/S905/options
+          docker info >/dev/null
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Build S905 ARM64 SD image
+        shell: bash
+        env:
+          PROJECT: ROCKNIX
+          DEVICE: S905
+          ARCH: aarch64
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs
+          make docker-image 2>&1 | tee ci-logs/s905-image.log
+
+      - name: Check compressed images and prepare checksums
+        shell: bash
+        run: |
+          shopt -s nullglob
+          images=(target/*S905.aarch64*.img.gz)
+          if (( ${#images[@]} == 0 )); then
+            echo 'Aurknix did not produce an S905 ARM64 SD image'
+            exit 1
+          fi
+          for image in "${images[@]}"; do
+            gzip -t "$image"
+            (
+              cd target
+              filename=${image##*/}
+              sha256sum -- "$filename" > "$filename.sha256"
+            )
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aurknix-s905-arm64-sd-hy4002-candidate
+          path: |
+            target/*S905.aarch64*.img.gz
+            target/*S905.aarch64*.img.gz.sha256
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aurknix-s905-build-log
+          path: ci-logs/s905-image.log
+          if-no-files-found: ignore
