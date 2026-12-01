@@ -28,7 +28,7 @@ PKG_CONFIGURE_OPTS_TARGET="--disable-backtrace \
                            --disable-zstd"
 
 pre_configure_target() {
-  ./autogen.sh
+  (cd "${PKG_BUILD}" && ./autogen.sh)
 }
 
 addon() {

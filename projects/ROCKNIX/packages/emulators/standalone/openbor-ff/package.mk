@@ -16,7 +16,19 @@ pre_configure_target() {
   PKG_MAKE_OPTS_TARGET="BUILD_LINUX_${ARCH}=1 -C ${PKG_BUILD}/engine SDKPATH=${SYSROOT_PREFIX} PREFIX=${TARGET_NAME}"
   cd ${PKG_BUILD}
   sed -i "s|-Werror||g" engine/Makefile
-  sed -i "s|strip \$(TARGET) -o \$(TARGET_FINAL)|${TARGET_NAME}-strip \$(TARGET) -o \$(TARGET_FINAL)|g" engine/Makefile
+  # FIX 2026-11-29 (Moose): el sed anterior solo normalizaba el prefijo duplicado
+  # (aarch64-...-aarch64-...-strip) y sobre un arbol virgen no cambiaba nada, con lo que
+  # STRIP quedaba como "strip" del host y el enlace fallaba con:
+  #   strip: Unable to recognise the format of the input file `OpenBOR.elf'
+  #   make[1]: *** [Makefile:741: OpenBOR] Error 1
+  # El sed original de ROCKNIX tampoco es idempotente: aplicado 2 veces sobre el mismo
+  # arbol duplica el prefijo. Estos dos seds cubren los 3 casos (virgen, ya corregido,
+  # duplicado) y son idempotentes (verificado en /tmp contra engine/Makefile el 29 nov).
+  # OJO con los escapes: ${TARGET_NAME} va SIN backslash para que BASH lo expanda al
+  # prefijo literal (aarch64-rocknix-linux-gnu); con backslash quedaria el literal
+  # "${TARGET_NAME}" en el Makefile y make lo expandiria a vacio (fallo del intento 2).
+  sed -i "s|aarch64-rocknix-linux-gnu-aarch64-rocknix-linux-gnu-strip|aarch64-rocknix-linux-gnu-strip|g" engine/Makefile
+  sed -i "s|^STRIP[[:space:]]*=[[:space:]]*strip \$(TARGET)|STRIP = ${TARGET_NAME}-strip \$(TARGET)|g" engine/Makefile
 }
 
 pre_make_target() {
@@ -29,4 +41,4 @@ makeinstall_target() {
   mkdir -p ${INSTALL}/usr/bin
   cp OpenBOR ${INSTALL}/usr/bin/OpenBOR-ff
   chmod 0777 ${INSTALL}/usr/bin/*
-} 
+}

@@ -10,6 +10,24 @@ DOC_DIR="$(cd "$(dirname "${0}")" && pwd)"
 DIST_ROOT="$(cd "${DOC_DIR}/../.." && pwd)"
 OUT_DIR="${1:?Usage: ${0} <output-directory-for-pdf-files>}"
 
+if [[ -n "${SKIP_USER_MANUALS:-}" ]]; then
+  mkdir -p "${OUT_DIR}"
+  echo "Skipping ROCKNIX user-manual PDFs for test image."
+  exit 0
+fi
+
+if [[ -n "${SKIP_USER_MANUALS:-}" ]]; then
+  mkdir -p "${OUT_DIR}"
+  echo "Skipping ROCKNIX user-manual PDFs for test image."
+  exit 0
+fi
+
+if [[ -n "${SKIP_USER_MANUALS:-}" ]]; then
+  mkdir -p "${OUT_DIR}"
+  echo "Skipping ROCKNIX user-manual PDFs for test image."
+  exit 0
+fi
+
 export TEXINPUTS="${DOC_DIR}/latex-extsizes//:${TEXINPUTS:-}"
 : "${MANUAL_PDF_DOCUMENT_CLASS:=extarticle}"
 : "${MANUAL_PDF_FONT_SIZE:=14pt}"
