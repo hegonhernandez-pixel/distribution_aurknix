@@ -277,6 +277,9 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.set-envs.outputs.matrix) }}
+    permissions:
+      actions: write
+      contents: read
     uses: ./.github/workflows/build-device.yml
     secrets: inherit
     with:
