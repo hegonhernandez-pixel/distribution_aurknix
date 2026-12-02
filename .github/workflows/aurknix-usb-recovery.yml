@@ -1,0 +1,35 @@
+name: Aurknix USB Recovery v0.2
+on:
+  workflow_dispatch:
+  push:
+    branches: [experimental/hy4002-recovery-v02]
+    paths: ['hy4002-recovery/**', '.github/workflows/aurknix-usb-recovery.yml']
+permissions:
+  contents: read
+jobs:
+  diagnostic-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install image utilities
+        run: sudo apt-get update && sudo apt-get install -y dosfstools mtools
+      - name: Build and verify FAT diagnostic volume
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          img=dist/Aurknix-USB-v0.2-diagnostic.img
+          truncate -s 64M "$img"
+          mkfs.vfat -F 32 -n AURKNIX "$img"
+          mcopy -i "$img" hy4002-recovery/README.md ::README.TXT
+          fsck.fat -n "$img"
+          mdir -i "$img" ::
+          mcopy -i "$img" ::README.TXT /tmp/aurknix-readback.txt
+          cmp hy4002-recovery/README.md /tmp/aurknix-readback.txt
+          (cd dist && sha256sum *.img > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aurknix-v02-diagnostic
+          path: dist/
+          if-no-files-found: error
