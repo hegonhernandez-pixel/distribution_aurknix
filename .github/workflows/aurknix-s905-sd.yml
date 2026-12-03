@@ -68,7 +68,9 @@ jobs:
           hardware_boot_test=not-run
           redistribution=review-CC-BY-NC-SA-before-commercial-use
           EOF
-          (cd target && sha256sum BUILD-MANIFEST.txt >> *.img.gz.sha256)
+          for checksum in target/*.img.gz.sha256; do
+            (cd target && sha256sum BUILD-MANIFEST.txt >> "${checksum##*/}")
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: aurknix-s905-arm64-sd-candidate
