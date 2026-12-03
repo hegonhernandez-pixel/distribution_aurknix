@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   image:
-    if: github.ref == 'refs/heads/next'
+    if: github.ref == 'refs/heads/experimental/hy4002-recovery-v02'
     runs-on: [self-hosted, linux, x64, hy4002]
     timeout-minutes: 720
     steps:
@@ -54,13 +54,30 @@ jobs:
             )
           done
 
+      - name: Write target and licensing manifest
+        shell: bash
+        run: |
+          cat > target/BUILD-MANIFEST.txt <<EOF
+          artifact=aurknix-s905-arm64-sd-candidate
+          source_branch=$GITHUB_REF_NAME
+          source_commit=$GITHUB_SHA
+          target_family=Amlogic-S905-generic
+          target_device_model=unverified
+          hy4002_compatibility=not-validated
+          build_runner=self-hosted-linux-x64-hy4002-label
+          hardware_boot_test=not-run
+          redistribution=review-CC-BY-NC-SA-before-commercial-use
+          EOF
+          (cd target && sha256sum BUILD-MANIFEST.txt >> *.img.gz.sha256)
       - uses: actions/upload-artifact@v4
         with:
-          name: aurknix-s905-arm64-sd-hy4002-candidate
+          name: aurknix-s905-arm64-sd-candidate
           path: |
             target/*S905.aarch64*.img.gz
             target/*S905.aarch64*.img.gz.sha256
+            target/BUILD-MANIFEST.txt
           if-no-files-found: error
+          retention-days: 30
 
       - uses: actions/upload-artifact@v4
         if: always()
